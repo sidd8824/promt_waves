@@ -10,7 +10,7 @@ from pydantic import BaseModel, ValidationError
 from promptwaves.contracts import Analysis, Evidence, ShockInput
 from promptwaves.engine import Desk, get_settings, start
 from promptwaves.portfolio import stress
-from promptwaves.sources import PRESETS
+from promptwaves.sources import load_presets
 
 
 def probability(value: float | None) -> str:
@@ -73,7 +73,7 @@ def research(snapshot, analysis: Analysis) -> None:
         )
         st.write(forecast.rationale)
         st.caption(
-            f"Start session {forecast.start_session or 'unavailable'} · "
+            f"Start session {forecast.start_session or ('first close after issue' if forecast.start_after_issue else 'unavailable')} · "
             f"End at {forecast.end_convention} · {forecast.method}"
         )
         scores = analysis.evaluation
@@ -101,7 +101,7 @@ def debate(snapshot, analysis: Analysis, accepted: dict) -> None:
     st.caption(analysis.model_status)
     for brief in analysis.briefs:
         with st.expander(brief.role.title()):
-            st.write(brief.claim)
+            st.text(brief.claim)
             if brief.evidence_ids:
                 st.caption("Evidence IDs · " + " · ".join(brief.evidence_ids))
             st.write("**Uncertainty** " + brief.uncertainty)
@@ -139,7 +139,7 @@ def paper_portfolio(desk: Desk) -> None:
             "Price status": row["mark_status"],
             "Proposed": f"{row['proposed_weight']:.1%}",
             "Accepted": f"{row['accepted_weight']:.1%}",
-            "Shares": f"{row['shares']:.4f}",
+            "Paper units": f"{row['shares']:.4f}",
             "Value": money(row["market_value"]),
             "Rules": " · ".join(row["rules"]),
         }
@@ -182,8 +182,7 @@ def paper_portfolio(desk: Desk) -> None:
         st.dataframe(pd.DataFrame(contributions), hide_index=True, width="stretch")
 
 
-def prefill(label: str) -> None:
-    preset = PRESETS[label]
+def prefill(preset: ShockInput) -> None:
     st.session_state.shock_text = preset.text
     st.session_state.shock_url = preset.url
     st.session_state.shock_symbol = preset.symbol
@@ -242,10 +241,11 @@ def shock_result(result: dict) -> None:
 def market_shock(desk: Desk, symbol: str) -> None:
     st.subheader("Submit a market item")
     st.caption(f"Compare before and after for {symbol}. Presets fill fields you can edit.")
-    if PRESETS:
-        cols = st.columns(len(PRESETS))
-        for col, label in zip(cols, PRESETS):
-            col.button(label, on_click=prefill, args=(label,), width="stretch")
+    presets = load_presets(desk.settings.replay_path)
+    if presets:
+        cols = st.columns(len(presets))
+        for col, (label, preset) in zip(cols, presets.items()):
+            col.button(label, on_click=prefill, args=(preset,), width="stretch")
     with st.form("market-shock"):
         text = st.text_area("Headline or source text", key="shock_text", max_chars=2000)
         url = st.text_input("Source URL (optional)", key="shock_url", max_chars=500)
@@ -257,6 +257,9 @@ def market_shock(desk: Desk, symbol: str) -> None:
         except ValidationError:
             st.warning("Enter a headline or source text to continue.")
         else:
+            if item.symbol and item.symbol != symbol:
+                st.warning(f"Enter {symbol} or leave the optional symbol blank.")
+                return
             try:
                 with st.spinner("Checking source evidence and preparing the comparison…"):
                     st.session_state.last_shock = desk.submit(symbol, item)
@@ -279,6 +282,7 @@ def market_shock(desk: Desk, symbol: str) -> None:
                 "mode": desk.settings.mode,
                 "snapshots": desk.snapshots,
                 "analyses": desk.analyses,
+                "forecast_versions": desk.forecast_versions,
                 "portfolio": desk.portfolio,
                 "history": desk.history,
             }, default=export_value, indent=2),

@@ -1,7 +1,7 @@
 """Shared request and response contracts for the research desk."""
 from datetime import date, datetime
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Mode = Literal["replay", "live"]
 
@@ -43,6 +43,7 @@ class Snapshot(BaseModel):
     benchmark: str
     as_of: datetime
     prices: list[PriceRow]
+    missing_sessions: list[date] = Field(default_factory=list)
     evidence: list[Evidence]
     status: str
 
@@ -70,6 +71,9 @@ class Forecast(BaseModel, frozen=True):
     start_session: date | None = None
     end_convention: str = "20th trading session after the start close"
     horizon: int = 20
+    forecast_mode: Mode | None = None
+    max_gap_days: int = 7
+    start_after_issue: bool = False
     event: str = "Stock close-to-close return exceeds benchmark return"
     return_basis: str = "Comparable close-to-close returns"
     snapshot_id: str
@@ -104,3 +108,30 @@ class RiskLimits(BaseModel):
     sector_cap: float = Field(default=.40, gt=0, le=1)
     drawdown_trigger: float = Field(default=.10, gt=0, le=1)
     cash_floor: float = Field(default=.65, ge=0, le=1)
+    sizing_probability_floor: float = Field(default=.50, ge=0, le=1)
+    sizing_scale: float = Field(default=2, ge=0, le=100)
+
+
+class ForecastPolicy(BaseModel):
+    """Deployment-configured parameters for price history and policy scenarios."""
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
+    horizon: int = Field(default=20, ge=1, le=250)
+    max_gap_days: int = Field(default=7, ge=1, le=60)
+    minimum_training_windows: int = Field(default=2, ge=1, le=100)
+    policy_max_age_days: int = Field(default=7, ge=0, le=365)
+    repo_sensitivity_by_sector: dict[str, float] = Field(
+        default_factory=lambda: {"Banking": 0.001}
+    )
+    min_probability: float = Field(default=.01, ge=0, lt=1)
+    max_probability: float = Field(default=.99, gt=0, le=1)
+
+    @model_validator(mode="after")
+    def validate_policy(self):
+        if self.min_probability >= self.max_probability:
+            raise ValueError("The probability floor must be below the ceiling.")
+        sectors = [sector.strip().casefold() for sector in self.repo_sensitivity_by_sector]
+        if not all(sectors) or len(set(sectors)) != len(sectors):
+            raise ValueError("Use unique nonempty policy sensitivity sector names.")
+        if any(abs(value) > 1 for value in self.repo_sensitivity_by_sector.values()):
+            raise ValueError("Policy sensitivity must be between -1 and 1 per basis point.")
+        return self

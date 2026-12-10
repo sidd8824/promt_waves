@@ -25,6 +25,7 @@ def snapshot(company, *, close=100, session=DAY_ONE, freshness="delayed", as_of=
         excerpt="Test close",
         freshness=freshness,
         synthetic=freshness == "historical",
+        facts={"period": str(session), "value": str(close)},
     )
     return Snapshot(
         id=f"{company.symbol}-{session}",
@@ -146,3 +147,68 @@ def test_unresolved_forecast_and_missing_quote_keep_cash():
     result = portfolio([TECH_A, BANK], prices, forecasts_for(prices, None), RiskLimits())
     assert result["cash_weight"] == 1
     assert result["positions"][1]["mark_status"] == "missing"
+
+
+def test_verified_close_metadata_must_match_latest_row():
+    source = snapshot(TECH_A)
+    before = portfolio([TECH_A], {"A": source}, forecasts_for({"A": source}), RiskLimits())
+    wrong_claim = snapshot(TECH_A, close=190, session=DAY_TWO)
+    wrong_claim.evidence[0].facts["value"] = "170"
+    result = portfolio([TECH_A], {"A": wrong_claim}, {}, RiskLimits(), previous=before)
+    assert result["nav"] == before["nav"]
+    assert result["positions"][0]["mark_status"] == "carried"
+    assert result["positions"][0]["mark_snapshot_id"] == source.id
+
+
+def test_market_mode_cannot_change_under_existing_holdings():
+    source = snapshot(TECH_A)
+    before = portfolio([TECH_A], {"A": source}, forecasts_for({"A": source}), RiskLimits())
+    with pytest.raises(ValueError, match="separate paper ledger"):
+        portfolio(
+            [TECH_A], {"A": snapshot(TECH_A, freshness="historical")}, {},
+            RiskLimits(), previous=before,
+        )
+
+
+def test_adjusted_provider_vintage_rebases_units_without_false_drawdown():
+    before_snapshot = snapshot(TECH_A)
+    before_snapshot.evidence[0].facts["basis"] = "adjusted daily close"
+    before_prices = {"A": before_snapshot}
+    before = portfolio([TECH_A], before_prices, forecasts_for(before_prices), RiskLimits())
+
+    later = snapshot(TECH_A, close=55, session=DAY_TWO, freshness="stale")
+    later.evidence[0].facts["basis"] = "adjusted daily close"
+    later.prices.insert(0, PriceRow(session=DAY_ONE, stock=50, benchmark=100))
+    result = portfolio([TECH_A], {"A": later}, {}, RiskLimits(), previous=before)
+
+    assert result["positions"][0]["shares"] == pytest.approx(500)
+    assert result["positions"][0]["market_value"] == pytest.approx(27500)
+    assert result["nav"] == pytest.approx(102500)
+    assert result["high_water_mark"] == pytest.approx(102500)
+    assert not result["drawdown_triggered"]
+
+    later.prices.pop(0)
+    frozen = portfolio([TECH_A], {"A": later}, {}, RiskLimits(), previous=before)
+    assert frozen["nav"] == before["nav"]
+    assert frozen["positions"][0]["mark_status"] == "carried"
+
+
+def test_custom_sizing_policy_and_cent_rounding():
+    prices = {"A": snapshot(TECH_A)}
+    limits = RiskLimits(sizing_probability_floor=.55, sizing_scale=1.25)
+    result = portfolio([TECH_A], prices, forecasts_for(prices, .60), limits)
+    assert result["positions"][0]["proposed_weight"] == .0625
+    assert result["positions"][0]["market_value"] == 6250
+
+
+def test_valuation_and_stress_reject_unrepresentable_market_values():
+    prices = {"A": snapshot(TECH_A)}
+    result = portfolio([TECH_A], prices, forecasts_for(prices), RiskLimits())
+    with pytest.raises(ValueError, match="maximum valuation"):
+        stress(result, {"Technology": 1e308}, RiskLimits())
+
+
+def test_mixed_input_modes_cannot_open_new_holdings():
+    prices = {"A": snapshot(TECH_A), "B": snapshot(TECH_B, freshness="historical")}
+    with pytest.raises(ValueError, match="single market data mode"):
+        portfolio([TECH_A, TECH_B], prices, forecasts_for(prices), RiskLimits())
