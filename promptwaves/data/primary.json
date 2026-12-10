@@ -1,0 +1,140 @@
+[
+  {
+    "id": "tcs-q4fy25-revenue",
+    "publisher": "Tata Consultancy Services",
+    "kind": "filing",
+    "scope": "TCS",
+    "url": "https://www.tcs.com/who-we-are/newsroom/press-release/tcs-financial-results-q4-fy-2025",
+    "retrieved_at": "2026-12-10T05:43:34+00:00",
+    "locator": "Condensed Consolidated Statements of Income · Revenue row · USD millions",
+    "excerpt": "Revenue | 7,363 | 7,465",
+    "freshness": "historical",
+    "facts": {
+      "metric": "revenue",
+      "period": "quarter ended 2025-03-31",
+      "currency": "USD",
+      "unit": "million",
+      "basis": "IFRS consolidated",
+      "value": "7465",
+      "prior_year_value": "7363",
+      "published_date": "2025-04-10"
+    }
+  },
+  {
+    "id": "infy-q4fy25-revenue",
+    "publisher": "Infosys Limited",
+    "kind": "filing",
+    "scope": "INFY",
+    "url": "https://www.infosys.com/investors/reports-filings/quarterly-results/2024-2025/q4/documents/consolifrsinr-fy25-q4-and-12m-finstatement.pdf#page=48",
+    "retrieved_at": "2026-12-10T05:43:34+00:00",
+    "locator": "PDF page 48 · Note 2.16 · Total revenue from operations row",
+    "excerpt": "Total revenue from operations | 40,925 | 37,923 | 162,990 | 153,670",
+    "freshness": "historical",
+    "facts": {
+      "metric": "revenue from operations",
+      "period": "quarter ended 2025-03-31",
+      "currency": "INR",
+      "unit": "crore",
+      "basis": "IFRS consolidated",
+      "value": "40925",
+      "prior_year_value": "37923",
+      "published_date": "2025-04-17"
+    },
+    "published_at": "2025-04-17T16:15:00+05:30"
+  },
+  {
+    "id": "hdfcbank-q4fy25-profit",
+    "publisher": "HDFC Bank via SEC EDGAR",
+    "kind": "filing",
+    "scope": "HDFCBANK",
+    "url": "https://www.sec.gov/Archives/edgar/data/1144967/000119312525087787/d930582dex99.htm",
+    "retrieved_at": "2026-12-10T05:43:34+00:00",
+    "locator": "Exhibit 99 · News release · Consolidated financial results",
+    "excerpt": "The consolidated profit after tax for the quarter ended March 31, 2025 was ₹ 188.3 billion.",
+    "freshness": "historical",
+    "facts": {
+      "metric": "profit after tax",
+      "period": "quarter ended 2025-03-31",
+      "currency": "INR",
+      "unit": "billion",
+      "basis": "Indian GAAP consolidated",
+      "value": "188.3",
+      "published_date": "2025-04-22"
+    },
+    "published_at": "2025-04-22T06:04:26-04:00"
+  },
+  {
+    "id": "tcs-sap-2025-04-30",
+    "publisher": "Tata Consultancy Services",
+    "kind": "news",
+    "scope": "TCS",
+    "url": "https://www.tcs.com/who-we-are/newsroom/press-release/tcs-collaborates-with-sap-to-enable-enterprise-wide-enai-cloud-adoption-for-customer",
+    "retrieved_at": "2026-12-10T05:43:34+00:00",
+    "locator": "Press release · First paragraph",
+    "excerpt": "TCS announced an expanded SAP partnership for enterprise generative AI and cloud adoption.",
+    "freshness": "historical",
+    "facts": {
+      "basis": "issuer announcement; excerpt paraphrased",
+      "sentiment_scope": "issuer framing only",
+      "published_date": "2025-04-30"
+    }
+  },
+  {
+    "id": "infy-camunda-2025-05",
+    "publisher": "Infosys Limited",
+    "kind": "news",
+    "scope": "INFY",
+    "url": "https://www.infosys.com/newsroom/events/2025/camundacon-2025.html",
+    "retrieved_at": "2026-12-10T05:43:34+00:00",
+    "locator": "Event listing · About the event",
+    "excerpt": "Infosys is a sponsor at CamundaCon Amsterdam and Online from May 14-15, 2025.",
+    "freshness": "historical",
+    "facts": {
+      "period": "event dates 2025-05-14 to 2025-05-15",
+      "basis": "issuer announcement",
+      "sentiment_scope": "issuer framing only"
+    }
+  },
+  {
+    "id": "hdfcbank-cash-2025-04",
+    "publisher": "HDFC Bank via SEC EDGAR",
+    "kind": "news",
+    "scope": "HDFCBANK",
+    "url": "https://www.sec.gov/Archives/edgar/data/1144967/000119312525087787/d930582dex99.htm",
+    "retrieved_at": "2026-12-10T05:43:34+00:00",
+    "locator": "Exhibit 99 · News release · Dividend",
+    "excerpt": "HDFC Bank’s board recommended a ₹22 dividend per equity share for FY25, subject to shareholder approval.",
+    "freshness": "historical",
+    "facts": {
+      "metric": "recommended dividend per share",
+      "period": "year ended 2025-03-31",
+      "currency": "INR",
+      "unit": "per equity share",
+      "basis": "board recommendation; excerpt paraphrased",
+      "value": "22",
+      "sentiment_scope": "issuer framing only",
+      "published_date": "2025-04-22"
+    },
+    "published_at": "2025-04-22T06:04:26-04:00"
+  },
+  {
+    "id": "rbi-mpc-2025-06-06-repo",
+    "publisher": "Reserve Bank of India",
+    "kind": "macro",
+    "scope": "IN",
+    "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60604",
+    "retrieved_at": "2026-12-10T05:43:34+00:00",
+    "locator": "Monetary Policy Decisions · paragraph 2 · 6 June 2025 release",
+    "excerpt": "the MPC voted to reduce the policy repo rate by 50 basis points (bps) to 5.50 per cent with immediate effect.",
+    "freshness": "historical",
+    "facts": {
+      "metric": "policy repo rate",
+      "period": "2025-06-06",
+      "unit": "percent",
+      "value": "5.50",
+      "change_bps": "-50",
+      "basis": "official MPC decision",
+      "published_date": "2025-06-06"
+    }
+  }
+]
