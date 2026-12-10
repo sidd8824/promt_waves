@@ -2,22 +2,33 @@
 
 A research desk for comparing Indian equities, tracing analyst arguments to evidence, and exploring a simulated portfolio. The app has no brokerage connection. Forecasts and stress scenarios are educational estimates.
 
-## Run locally
+## Quickstart
 
-Use Python 3.11 or newer.
+Use Python 3.11 or newer. Run these commands from the repository root.
 
 ```sh
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-python -m pytest -q
-python -m promptwaves --symbol HDFCBANK
-python -m promptwaves --symbol HDFCBANK --shock "RBI lowered the repo rate by 50 bps to 5.5% on 6 June 2025."
+python -m pip install -r requirements.txt
+PW_MODE=replay python -m promptwaves --symbol HDFCBANK
 ```
 
-Both commands emit JSON and run without a browser. The existing localhost dashboard is optional and starts with `python -m streamlit run app.py`.
+The command prints JSON with the active mode, evidence snapshot, forecast, and paper portfolio. Pass `--shock` to return a before-and-after comparison. Use `--url` with a shock to supply an optional source link.
 
-Replay works offline after installing the dependencies. It shows dated, curated source excerpts alongside explicitly synthetic closing-price histories. Without both credentials, startup uses replay. Session history and forecasts reset when the viewer's Streamlit session ends. Download the JSON record before leaving if you want to reproduce the comparison.
+```sh
+PW_MODE=replay python -m promptwaves --symbol HDFCBANK \
+  --shock "RBI lowered the repo rate by 50 bps to 5.5% on 6 June 2025."
+```
+
+Replay works offline after dependency installation. It combines archived source passages with explicitly synthetic closing prices. The desk falls back to replay when either live credential is missing.
+
+### Optional localhost dashboard
+
+```sh
+PW_MODE=replay python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8765
+```
+
+Open [localhost:8765](http://127.0.0.1:8765/). Streamlit clears session history and forecasts when the session ends. Use **Download session JSON** to keep the comparison.
 
 ## Configuration
 
@@ -40,7 +51,7 @@ Set values in the server environment or as top-level entries in Streamlit deploy
 | `PW_DRAWDOWN_TRIGGER`, `PW_CASH_FLOOR` | 0.10 and 0.65 |
 | `PW_SIZING_PROBABILITY_FLOOR`, `PW_SIZING_SCALE` | 0.50 and 2. Proposed weight is the configured scale times the probability above the floor. |
 
-For Streamlit Community Cloud, use this repository and branch with `app.py` as the entrypoint. Set `PW_MODE = "replay"` in the deployment secrets to publish a credential-free demo. Enable live data only with a provider entitlement covering your deployment. Latest daily closes may be delayed or stale, and unsupported or unavailable symbols can produce an abstention. Confirm the configured provider's ticker and ETF benchmark mapping before interpreting live results.
+For Streamlit Community Cloud, use this repository's `main` branch with `app.py` as the entrypoint. Set `PW_MODE = "replay"` in the deployment secrets to publish a credential-free demo. Enable live data only with a provider entitlement covering your deployment. Latest daily closes may be delayed or stale, and unsupported or unavailable symbols can produce an abstention. Confirm the configured provider's ticker and ETF benchmark mapping before interpreting live results.
 
 A forecast policy override can be as small as `{"horizon": 10, "repo_sensitivity_by_sector": {}}`. The default sector sensitivity is 0.001 probability per basis point for Banking. This is a scenario assumption. Set the sector map to an empty object to disable the adjustment, or provide documented coefficients for your sectors.
 
@@ -76,6 +87,17 @@ The operator supplies the registry. The verifier checks recognized claims agains
 
 ## Verification
 
-The local replay judge flow was exercised in the browser. Entering the RBI fact in new wording and leaving the source URL blank resolved to the archived RBI passage. HDFC Bank’s replay estimate moved from 56.25% to 51.25%, its paper allocation fell from 12.50% to 2.50%, and portfolio NAV stayed at ₹100,000 because both runs used the same marks. An unsupported card-settlement allegation remained pending with no citation or change to either output. The synthetic instruction item was quarantined and a second submission was grouped as a duplicate.
+| Replay submission | Observed result |
+| --- | --- |
+| RBI rate cut in independent wording, with the URL omitted | Verified from the archived RBI passage. HDFC Bank's estimate moved from 56.25% to 51.25%, its paper allocation fell from 12.50% to 2.50%, and portfolio NAV stayed at ₹100,000 on the same prices. |
+| Unsupported claim about international payment services | Pending with no citation. Forecast and portfolio stayed unchanged. |
+| Synthetic embedded instruction, submitted twice | Quarantined, then grouped as a duplicate on the second submission. |
 
-Run `python -m pytest -q` to reproduce automated coverage for citations, feed decisions, stale prices, forecast leakage and resolution, portfolio rules, and the Streamlit judge path. Live model and market-data calls were tested with stubs. Real service credentials and a hosted deployment were unavailable for this verification.
+Run the test suite locally.
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The suite passed **48 tests**, including the headless command and Streamlit workflow, evidence verification, stale prices, forecast resolution, and portfolio rules. Live model and market-data handlers were exercised with test stubs. Real service credentials and a hosted deployment were outside this verification.
